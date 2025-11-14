@@ -1,0 +1,43 @@
+name: Run deploy
+
+on: 
+  push:
+    branches: main
+    paths: 'python_example_project/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rustflags: ""
+
+      - name: Build CLI
+        working-directory: ./cli
+        run: cargo install --path .
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12' 
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install project 
+        working-directory: ./python_example_project
+        run: poetry install --no-root
+
+      - name: Run up
+        working-directory: ./python_example_project
+        run: |
+          $(poetry env activate)
+          ovejas up --env test-env
+        env:
+          ADDRESS: ${{ secrets.ADDRESS }}
+          CLI_TOKEN: ${{ secrets.CLI_TOKEN }}
+
